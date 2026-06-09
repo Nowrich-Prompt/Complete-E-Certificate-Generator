@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Complete E-Certificate Generator</title>
+<style>
+:root{
+  --bg:#f5f7fb;--card:#ffffff;--ink:#172033;--muted:#657084;--line:#d9e0ea;
+  --accent:#1f6feb;--soft:#eaf2ff;--gold:#b98b2f;--green:#16794c;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+header{padding:34px 20px 18px;text-align:center}
+header h1{margin:0;font-size:clamp(28px,4vw,44px);letter-spacing:-.03em}
+header p{max-width:820px;margin:10px auto 0;color:var(--muted);font-size:16px}
+.app{width:min(1180px,94vw);margin:0 auto 46px;display:grid;grid-template-columns:360px 1fr;gap:22px}
+.panel,.preview-wrap{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 40px rgba(20,32,55,.08)}
+.panel{padding:18px;position:sticky;top:16px;height:max-content}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{flex:1;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 8px;cursor:pointer;font-weight:700;color:var(--muted)}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.section{display:none}.section.active{display:block}
+label{display:block;margin:12px 0 6px;font-weight:700;font-size:13px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink);background:#fff}
+textarea{min-height:72px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.help{font-size:12px;color:var(--muted);margin-top:6px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button.action{border:0;border-radius:14px;padding:11px 14px;background:var(--ink);color:#fff;font-weight:800;cursor:pointer}
+button.secondary{background:var(--soft);color:var(--accent)}
+button.good{background:var(--green)}
+.preview-wrap{padding:22px;overflow:hidden}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.toolbar h2{margin:0;font-size:20px}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--soft);color:var(--accent);border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px}
+.certificate{
+  background:#fff;min-height:690px;border:1px solid #cfd7e3;border-radius:16px;position:relative;
+  padding:56px 60px;text-align:center;box-shadow:inset 0 0 0 10px #f7f9fc,inset 0 0 0 12px #dde5ef;
+}
+.certificate.modern{box-shadow:inset 0 0 0 10px #f7f9fc,inset 0 0 0 12px #dce7ff}
+.certificate.classic{box-shadow:inset 0 0 0 9px #fff9ed,inset 0 0 0 12px #d7b56d}
+.corner{position:absolute;width:86px;height:86px;border-color:var(--accent);opacity:.8}
+.certificate.classic .corner{border-color:var(--gold)}
+.tl{top:28px;left:28px;border-top:3px solid;border-left:3px solid}
+.tr{top:28px;right:28px;border-top:3px solid;border-right:3px solid}
+.bl{bottom:28px;left:28px;border-bottom:3px solid;border-left:3px solid}
+.br{bottom:28px;right:28px;border-bottom:3px solid;border-right:3px solid}
+.cert-small{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.cert-title{font-family:Georgia,serif;font-size:52px;margin:18px 0 4px;letter-spacing:.02em}
+.cert-sub{font-size:19px;color:var(--muted);margin-bottom:26px}
+.name{font-family:Georgia,serif;font-size:42px;font-weight:700;border-bottom:2px solid #cfd7e3;display:inline-block;min-width:62%;padding:8px 28px;margin:8px 0 18px}
+.bodytext{font-size:18px;max-width:760px;margin:0 auto 22px;color:#263247}
+.bodytext strong{color:var(--ink)}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:28px auto;max-width:820px;text-align:left}
+.meta div{background:#f7f9fc;border:1px solid var(--line);border-radius:14px;padding:12px}
+.meta b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.meta span{font-weight:800}
+.signatures{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:44px;align-items:end}
+.sig-line{border-top:1.8px solid #293244;padding-top:9px}
+.signature{font-family:"Brush Script MT","Segoe Script",cursive;font-size:34px;color:#1d2a40;margin-bottom:6px}
+.verify{text-align:left;font-size:12px;color:var(--muted)}
+.quality{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+.check{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}
+.check.ok{border-color:#b9e3cf;background:#f1fff7}
+.check b{display:block}
+.usecards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.usecards div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.usecards h3{margin:0 0 5px;font-size:15px}
+@media(max-width:900px){.app{grid-template-columns:1fr}.panel{position:static}.certificate{padding:42px 24px}.meta,.signatures,.usecards,.quality{grid-template-columns:1fr}.cert-title{font-size:40px}.name{font-size:32px;min-width:90%}}
+@media print{
+  body{background:#fff}header,.panel,.toolbar,.quality,.usecards{display:none!important}
+  .app{display:block;width:100%;margin:0}.preview-wrap{box-shadow:none;border:0;padding:0}
+  .certificate{border-radius:0;min-height:100vh;box-shadow:inset 0 0 0 10px #fff,inset 0 0 0 12px #cfd7e3}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Complete E-Certificate Generator</h1>
+  <p>Create a neat, simple, standard, and modern e-certificate for webinars or training events. No logo required; the layout focuses on clean alignment, formal wording, certificate tracking, and a professional digital signature area.</p>
+</header>
+
+<main class="app">
+  <aside class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="details">Details</button>
+      <button class="tab" data-tab="style">Style</button>
+      <button class="tab" data-tab="checks">Checks</button>
+    </div>
+
+    <section class="section active" id="details">
+      <label>Participant’s full name</label>
+      <input id="participant" value="Alexandra Putri" />
+
+      <label>Webinar / training name</label>
+      <input id="training" value="Prompt Builder" />
+
+      <label>Event theme or topic</label>
+      <input id="topic" value="Prompt" />
+
+      <div class="row">
+        <div>
+          <label>Date of the event</label>
+          <input id="date" value="10 June 2026" />
+        </div>
+        <div>
+          <label>Duration</label>
+          <input id="duration" value="3 hours" />
+        </div>
+      </div>
+
+      <label>Organizer’s name</label>
+      <input id="organizer" value="Admin Learning Studio" />
+
+      <label>Certificate number</label>
+      <input id="certno" value="CERT-PB-2026-001" />
+
+      <label>Signatory’s name and position</label>
+      <input id="signatory" value="Admin — Program Administrator" />
+
+      <label>Digital signature</label>
+      <input id="signature" value="Admin" />
+
+      <div class="actions">
+        <button class="action good" onclick="window.print()">Print / Save as PDF</button>
+        <button class="action secondary" onclick="downloadHTML()">Download HTML</button>
+      </div>
+      <p class="help">Use your browser print menu to save the certificate as a PDF after reviewing the final details.</p>
+    </section>
+
+    <section class="section" id="style">
+      <label>Certificate style</label>
+      <select id="theme">
+        <option value="modern">Modern blue standard</option>
+        <option value="classic">Classic gold formal</option>
+      </select>
+
+      <label>Certificate wording</label>
+      <select id="wording">
+        <option value="completion">Certificate of Completion</option>
+        <option value="participation">Certificate of Participation</option>
+        <option value="attendance">Certificate of Attendance</option>
+      </select>
+
+      <label>Alignment style</label>
+      <select id="align">
+        <option value="center">Formal centered paragraph</option>
+        <option value="balanced">Balanced professional paragraph</option>
+      </select>
+
+      <label>Footer verification note</label>
+      <textarea id="note">This certificate is digitally issued and valid according to the event record maintained by the organizer.</textarea>
+      <p class="help">The design intentionally excludes a logo for a clean universal certificate format.</p>
+    </section>
+
+    <section class="section" id="checks">
+      <div class="quality">
+        <div class="check ok"><b>Name field</b><span id="q1">Ready</span></div>
+        <div class="check ok"><b>Event details</b><span id="q2">Ready</span></div>
+        <div class="check ok"><b>Certificate number</b><span id="q3">Ready</span></div>
+        <div class="check ok"><b>Signature area</b><span id="q4">Ready</span></div>
+      </div>
+      <div class="usecards">
+        <div><h3>Webinars</h3><p>Issue fast certificates for online learning sessions and public events.</p></div>
+        <div><h3>Training</h3><p>Confirm completion of internal skills development or admin-led workshops.</p></div>
+        <div><h3>Records</h3><p>Use certificate numbers to support basic tracking and participant reference.</p></div>
+      </div>
+    </section>
+  </aside>
+
+  <section class="preview-wrap">
+    <div class="toolbar">
+      <h2>Live Certificate Preview</h2>
+      <span class="pill">No Logo • Digital Certificate</span>
+    </div>
+
+    <article class="certificate modern" id="certificate">
+      <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+      <div class="cert-small">Official Digital Certificate</div>
+      <h2 class="cert-title" id="pTitle">Certificate of Completion</h2>
+      <div class="cert-sub">This certificate is proudly presented to</div>
+      <div class="name" id="pName">Alexandra Putri</div>
+
+      <p class="bodytext" id="pBody">
+        For successfully completing <strong>Prompt Builder</strong>, a webinar/training program on <strong>Prompt</strong>, held on <strong>10 June 2026</strong> with a total duration of <strong>3 hours</strong>.
+      </p>
+
+      <div class="meta">
+        <div><b>Organizer</b><span id="pOrg">Admin Learning Studio</span></div>
+        <div><b>Certificate No.</b><span id="pNo">CERT-PB-2026-001</span></div>
+        <div><b>Event Duration</b><span id="pDur">3 hours</span></div>
+      </div>
+
+      <div class="signatures">
+        <div class="verify">
+          <b>Verification Note</b><br>
+          <span id="pNote">This certificate is digitally issued and valid according to the event record maintained by the organizer.</span>
+        </div>
+        <div>
+          <div class="signature" id="pSig">Admin</div>
+          <div class="sig-line" id="pSignatory">Admin — Program Administrator</div>
+        </div>
+      </div>
+    </article>
+  </section>
+</main>
+
+<script>
+const fields=["participant","training","topic","date","duration","organizer","certno","signatory","signature","theme","wording","align","note"];
+const $=id=>document.getElementById(id);
+
+document.querySelectorAll(".tab").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab,.section").forEach(el=>el.classList.remove("active"));
+    btn.classList.add("active");
+    $(btn.dataset.tab).classList.add("active");
+  });
+});
+
+fields.forEach(id=>$(id).addEventListener("input",update));
+fields.forEach(id=>$(id).addEventListener("change",update));
+
+function titleText(){
+  const map={completion:"Certificate of Completion",participation:"Certificate of Participation",attendance:"Certificate of Attendance"};
+  return map[$("wording").value];
+}
+function update(){
+  const name=$("participant").value.trim()||"Participant Name";
+  const training=$("training").value.trim()||"Prompt Builder";
+  const topic=$("topic").value.trim()||"Prompt";
+  const date=$("date").value.trim()||"Event Date";
+  const duration=$("duration").value.trim()||"Duration";
+  const org=$("organizer").value.trim()||"Organizer Name";
+  const no=$("certno").value.trim()||"Certificate Number";
+  const signatory=$("signatory").value.trim()||"Signatory Name and Position";
+  const sig=$("signature").value.trim()||"Digital Signature";
+  const note=$("note").value.trim()||"This certificate is digitally issued by the organizer.";
+
+  $("certificate").className="certificate "+$("theme").value;
+  $("pTitle").textContent=titleText();
+  $("pName").textContent=name;
+  $("pBody").style.textAlign=$("align").value==="balanced"?"justify":"center";
+  $("pBody").innerHTML=`For successfully completing <strong>${escapeHTML(training)}</strong>, a webinar/training program on <strong>${escapeHTML(topic)}</strong>, held on <strong>${escapeHTML(date)}</strong> with a total duration of <strong>${escapeHTML(duration)}</strong>.`;
+  $("pOrg").textContent=org;
+  $("pNo").textContent=no;
+  $("pDur").textContent=duration;
+  $("pSignatory").textContent=signatory;
+  $("pSig").textContent=sig;
+  $("pNote").textContent=note;
+
+  setCheck("q1",name!=="Participant Name");
+  setCheck("q2",training && topic && date && duration);
+  setCheck("q3",no!=="Certificate Number");
+  setCheck("q4",signatory!=="Signatory Name and Position" && sig!=="Digital Signature");
+}
+function setCheck(id,ok){
+  const el=$(id), card=el.parentElement;
+  el.textContent=ok?"Ready":"Needs review";
+  card.classList.toggle("ok",!!ok);
+}
+function escapeHTML(str){
+  return str.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m]));
+}
+function downloadHTML(){
+  const blob=new Blob([document.documentElement.outerHTML],{type:"text/html"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="complete-e-certificate-generator.html";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+update();
+</script>
+</body>
+</html>
